@@ -273,6 +273,46 @@ def patch_mas(mas):
     for fn, old, new in ios_dialogue.EDITS:
         replace_once(os.path.join(game, fn), old, new, "dialogue: {}: {}".format(fn, old.strip().splitlines()[0][:50]))
 
+    # Ren'Py 7.8 doesn't have call_slow_done on Text displayables.
+    replace_once(
+        os.path.join(game, "zz_hotkeys.rpy"),
+        "        if (\n"
+        "                store.mas_settings.ui_changed\n"
+        "                and store.mas_core._last_text is not None\n"
+        "        ):\n"
+        "                store.mas_core._last_text.call_slow_done(0)",
+        "        if (\n"
+        "                store.mas_settings.ui_changed\n"
+        "                and store.mas_core._last_text is not None\n"
+        "        ):\n"
+        '            if hasattr(store.mas_core._last_text, "call_slow_done"):\n'
+        "                store.mas_core._last_text.call_slow_done(0)",
+        "hotkeys: guard call_slow_done for Ren'Py 7.8",
+    )
+
+    # Hide PC-only menu entries on iOS.
+    replace_once(
+        os.path.join(game, "screens.rpy"),
+        '        if renpy.variant("pc"):\n\n            textbutton _("Help")',
+        '        if renpy.variant("pc") and not renpy.ios:\n\n            textbutton _("Help")',
+        "screens: hide Help on iOS",
+    )
+    replace_once(
+        os.path.join(game, "screens.rpy"),
+        '                if not main_menu:\n                    textbutton _("Update Version"):',
+        '                if not main_menu and not renpy.ios:\n                    textbutton _("Update Version"):',
+        "screens: hide Update on iOS",
+    )
+    replace_once(
+        os.path.join(game, "screens.rpy"),
+        "                textbutton _(\"Import DDLC Save Data\"):\n"
+        "                    action Function(renpy.call_in_new_context, 'import_ddlc_persistent_in_settings')",
+        "                if not renpy.ios:\n"
+        "                    textbutton _(\"Import DDLC Save Data\"):\n"
+        "                        action Function(renpy.call_in_new_context, 'import_ddlc_persistent_in_settings')",
+        "screens: hide Import DDLC on iOS",
+    )
+
 
 
 # --------------------------------------------------------------------------
