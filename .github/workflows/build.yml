@@ -80,7 +80,9 @@ jobs:
           timeout -s INT 45 xvfb-run -a -s "-screen 0 1280x720x24" renpy/renpy.sh "$MAS_PROJECT" > run.log 2>&1 || true
           cat run.log
           if [ -f "$MAS_PROJECT/traceback.txt" ]; then cat "$MAS_PROJECT/traceback.txt"; exit 1; fi
-          if grep -q "Traceback\|Error:" run.log; then echo "errors while running"; exit 1; fi
+          # The 45s timeout sends SIGINT, which Ren'Py reports as a
+          # KeyboardInterrupt traceback; that is expected and not an error.
+          if grep "Traceback\\|Error:" run.log | grep -v "KeyboardInterrupt" | grep -q .; then echo "errors while running"; exit 1; fi
           echo "setup screen reached without errors"
 
       - name: Check that unused textures get freed
